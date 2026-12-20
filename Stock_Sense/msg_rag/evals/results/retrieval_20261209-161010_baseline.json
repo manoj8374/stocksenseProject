@@ -1,0 +1,1198 @@
+{
+ "config": {
+  "label": "baseline",
+  "limit": 8,
+  "text_score_min": 0.25,
+  "image_score_min": 0.4,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "testset": "testset_2026-12-09.json",
+  "chunks": 99
+ },
+ "summary": {
+  "broad": {
+   "cases": 5,
+   "recall@1": 0.6,
+   "recall@3": 1.0,
+   "recall@8": 1.0,
+   "mrr": 0.8,
+   "precision": 0.43611111111111106
+  },
+  "image_fact": {
+   "cases": 10,
+   "recall@1": 0.3,
+   "recall@3": 0.9,
+   "recall@8": 1.0,
+   "mrr": 0.5583333333333333,
+   "precision": 0.125
+  },
+  "off_topic": {
+   "cases": 4,
+   "returned_nothing": 0.5
+  },
+  "text_fact": {
+   "cases": 21,
+   "recall@1": 0.5238095238095238,
+   "recall@3": 0.8095238095238095,
+   "recall@8": 0.9047619047619048,
+   "mrr": 0.6587301587301587,
+   "precision": 0.16825396825396824
+  },
+  "variant": {
+   "cases": 4,
+   "recall@1": 0.75,
+   "recall@3": 0.75,
+   "recall@8": 0.75,
+   "mrr": 0.75,
+   "precision": 0.2604166666666667
+  },
+  "ALL": {
+   "cases": 44,
+   "recall@1": 0.5,
+   "recall@3": 0.85,
+   "recall@8": 0.925,
+   "mrr": 0.6604166666666667,
+   "precision": 0.20013888888888887,
+   "returned_nothing": 0.5
+  }
+ },
+ "cases": [
+  {
+   "id": "txt-fii-buying",
+   "category": "text_fact",
+   "question": "How much did FIIs buy on Tuesday after two days of selling?",
+   "returned": 8,
+   "top": [
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.528
+    ],
+    [
+     "Why is the Stock Market Up Today? Fall in Oil Prices and FII",
+     0.457
+    ],
+    [
+     "Stock Market Today: Gift Nifty, FII Selling To Oil Prices; F",
+     0.452
+    ]
+   ],
+   "rank": 2,
+   "reciprocal_rank": 0.5,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-oil-rally",
+   "category": "text_fact",
+   "question": "What happened to Brent crude prices during the market rally?",
+   "returned": 8,
+   "top": [
+    [
+     "Why is the Stock Market Up Today? Fall in Oil Prices and FII",
+     0.626
+    ],
+    [
+     "Stock market today: NIFTY50 opens flat, SENSEX jumps 280 poi",
+     0.58
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Eye Positive Opening",
+     0.566
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-sensex-close",
+   "category": "text_fact",
+   "question": "Where did the Sensex close on Tuesday?",
+   "returned": 8,
+   "top": [
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.579
+    ],
+    [
+     "Stock Market Today: Sensex Jumps 300 Points, Nifty 50 Around",
+     0.568
+    ],
+    [
+     "Stock market today: NIFTY50 opens flat, SENSEX jumps 280 poi",
+     0.513
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.5,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-sector-leaders",
+   "category": "text_fact",
+   "question": "Which sectors led the gains on Tuesday?",
+   "returned": 9,
+   "top": [
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.564
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.564
+    ],
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.53
+    ]
+   ],
+   "rank": 6,
+   "reciprocal_rank": 0.16666666666666666,
+   "precision": 0.1111111111111111,
+   "hit@1": false,
+   "hit@3": false,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-gdp-quarter",
+   "category": "text_fact",
+   "question": "How fast did India's economy grow in the July-September quarter?",
+   "returned": 8,
+   "top": [
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.546
+    ],
+    [
+     "India GDP Grows 7.9% as Money Flees AI and Bitcoin: Can the ",
+     0.514
+    ],
+    [
+     "The Test for India’s $8.9 Billion Foreign Rally Arrives in D",
+     0.484
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.25,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-fpi-outflow",
+   "category": "text_fact",
+   "question": "How much money have foreign investors pulled out of Indian equities?",
+   "returned": 8,
+   "top": [
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.682
+    ],
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.642
+    ],
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.568
+    ]
+   ],
+   "rank": null,
+   "reciprocal_rank": 0.0,
+   "precision": 0.0,
+   "hit@1": false,
+   "hit@3": false,
+   "hit@8": false,
+   "passed": false
+  },
+  {
+   "id": "txt-inflation",
+   "category": "text_fact",
+   "question": "What was India's inflation in October?",
+   "returned": 8,
+   "top": [
+    [
+     "The Test for India’s $8.9 Billion Foreign Rally Arrives in D",
+     0.659
+    ],
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.449
+    ],
+    [
+     "India GDP Grows 7.9% as Money Flees AI and Bitcoin: Can the ",
+     0.439
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-rupee-open",
+   "category": "text_fact",
+   "question": "At what level did the rupee open against the dollar today?",
+   "returned": 8,
+   "top": [
+    [
+     "Why is the Stock Market Up Today? Fall in Oil Prices and FII",
+     0.605
+    ],
+    [
+     "Stock Market Update 9 December 2026: Sensex Gains Over 300 P",
+     0.471
+    ],
+    [
+     "Stock Market Update 9 December 2026: Sensex Gains Over 300 P",
+     0.471
+    ]
+   ],
+   "rank": 2,
+   "reciprocal_rank": 0.5,
+   "precision": 0.25,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-banknifty",
+   "category": "text_fact",
+   "question": "How much did Bank Nifty rise in early trade?",
+   "returned": 8,
+   "top": [
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.533
+    ],
+    [
+     "Nifty, Sensex open flat as investors await Fed commentary; 2",
+     0.523
+    ],
+    [
+     "Stock Market Update 9 December 2026: Sensex Gains Over 300 P",
+     0.508
+    ]
+   ],
+   "rank": 3,
+   "reciprocal_rank": 0.3333333333333333,
+   "precision": 0.25,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-eternal-price",
+   "category": "text_fact",
+   "question": "At what price was Eternal trading this morning and how much was it up?",
+   "returned": 8,
+   "top": [
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.557
+    ],
+    [
+     "Stock Market Update 9 December 2026: Sensex Gains Over 300 P",
+     0.476
+    ],
+    [
+     "Stock Market Update 9 December 2026: Sensex Gains Over 300 P",
+     0.476
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-it-bank-leaders",
+   "category": "text_fact",
+   "question": "Which IT and banking stocks led the early gains?",
+   "returned": 8,
+   "top": [
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.526
+    ],
+    [
+     "Indian markets close mixed on Tuesday; Sensex drops 71 point",
+     0.507
+    ],
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.505
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-sensex-422",
+   "category": "text_fact",
+   "question": "How many points did the Sensex jump when the Nifty reclaimed 26,000?",
+   "returned": 8,
+   "top": [
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.703
+    ],
+    [
+     "Stock Market Today: Sensex Jumps 300 Points, Nifty 50 Around",
+     0.662
+    ],
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.589
+    ]
+   ],
+   "rank": 6,
+   "reciprocal_rank": 0.16666666666666666,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": false,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-breadth",
+   "category": "text_fact",
+   "question": "How many stocks advanced and how many declined today?",
+   "returned": 9,
+   "top": [
+    [
+     "Stock Market Today: Sensex, Nifty Eye Positive Opening",
+     0.556
+    ],
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.527
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.517
+    ]
+   ],
+   "rank": null,
+   "reciprocal_rank": 0.0,
+   "precision": 0.0,
+   "hit@1": false,
+   "hit@3": false,
+   "hit@8": false,
+   "passed": false
+  },
+  {
+   "id": "txt-fed",
+   "category": "text_fact",
+   "question": "What is the US Federal Reserve expected to do with interest rates?",
+   "returned": 8,
+   "top": [
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.532
+    ],
+    [
+     "Nifty, Sensex open flat as investors await Fed commentary; 2",
+     0.505
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Eye Positive Opening",
+     0.499
+    ]
+   ],
+   "rank": 2,
+   "reciprocal_rank": 0.5,
+   "precision": 0.375,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-taiwan",
+   "category": "text_fact",
+   "question": "Which market did India overtake to become the world's fifth largest stock market?",
+   "returned": 9,
+   "top": [
+    [
+     "India Overtakes Taiwan to Become World’s 5th Largest Stock M",
+     0.79
+    ],
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.631
+    ],
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.594
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.1111111111111111,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-icici-pattern",
+   "category": "text_fact",
+   "question": "Which chart pattern did ICICI Bank break out of?",
+   "returned": 8,
+   "top": [
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.436
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.431
+    ],
+    [
+     "Here's Where Investors Turned To As They Fled AI Stocks",
+     0.43
+    ]
+   ],
+   "rank": 3,
+   "reciprocal_rank": 0.3333333333333333,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-intraday-high",
+   "category": "text_fact",
+   "question": "What was the Sensex intraday high on Tuesday?",
+   "returned": 8,
+   "top": [
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.565
+    ],
+    [
+     "Stock Market Today: Sensex Jumps 300 Points, Nifty 50 Around",
+     0.563
+    ],
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.478
+    ]
+   ],
+   "rank": 3,
+   "reciprocal_rank": 0.3333333333333333,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-ing-forecast",
+   "category": "text_fact",
+   "question": "What is ING's forecast for Asian regional growth in 2027?",
+   "returned": 8,
+   "top": [
+    [
+     "Asia’s non-AI market beneficiaries: Watch these markets as t",
+     0.531
+    ],
+    [
+     "Nifty, Sensex open flat as investors await Fed commentary; 2",
+     0.494
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Eye Positive Opening",
+     0.452
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-swiggy",
+   "category": "text_fact",
+   "question": "Which shares rallied along with Eternal and BSE today?",
+   "returned": 9,
+   "top": [
+    [
+     "Stock Market Today: Sensex Jumps 300 Points, Nifty 50 Around",
+     0.526
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.486
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.486
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.1111111111111111,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-nifty-open",
+   "category": "text_fact",
+   "question": "At what level did the Nifty 50 open today?",
+   "returned": 8,
+   "top": [
+    [
+     "Nifty, Sensex open flat as investors await Fed commentary; 2",
+     0.563
+    ],
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.511
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.479
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.25,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "txt-consumption",
+   "category": "text_fact",
+   "question": "How much did private consumption grow year on year?",
+   "returned": 5,
+   "top": [
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.378
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.311
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.311
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.2,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-top-gainers",
+   "category": "image_fact",
+   "question": "Which stocks were the top gainers on Nifty today?",
+   "returned": 8,
+   "top": [
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.641
+    ],
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.622
+    ],
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.621
+    ]
+   ],
+   "rank": 2,
+   "reciprocal_rank": 0.5,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-top-losers",
+   "category": "image_fact",
+   "question": "Which Nifty stocks fell the most today?",
+   "returned": 8,
+   "top": [
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.622
+    ],
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.598
+    ],
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.571
+    ]
+   ],
+   "rank": 3,
+   "reciprocal_rank": 0.3333333333333333,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-gainers-and-losers",
+   "category": "image_fact",
+   "question": "top gainers and losers today",
+   "returned": 8,
+   "top": [
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.487
+    ],
+    [
+     "Stock market today: NIFTY50 opens flat, SENSEX jumps 280 poi",
+     0.465
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.356
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-hcl",
+   "category": "image_fact",
+   "question": "What was HCL Tech's price and percentage change today?",
+   "returned": 8,
+   "top": [
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.519
+    ],
+    [
+     "Indian markets close mixed on Tuesday; Sensex drops 71 point",
+     0.392
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.389
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-bajaj-finserv",
+   "category": "image_fact",
+   "question": "How much did Bajaj Finserv gain today?",
+   "returned": 8,
+   "top": [
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.416
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.416
+    ],
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.375
+    ]
+   ],
+   "rank": 3,
+   "reciprocal_rank": 0.3333333333333333,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-bel",
+   "category": "image_fact",
+   "question": "How much did BEL fall today?",
+   "returned": 8,
+   "top": [
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.399
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Eye Positive Opening",
+     0.334
+    ],
+    [
+     "Nifty, Sensex open flat as investors await Fed commentary; 2",
+     0.32
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-axis",
+   "category": "image_fact",
+   "question": "What happened to Axis Bank shares today?",
+   "returned": 8,
+   "top": [
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.449
+    ],
+    [
+     "Indian markets close mixed on Tuesday; Sensex drops 71 point",
+     0.447
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.428
+    ]
+   ],
+   "rank": 4,
+   "reciprocal_rank": 0.25,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": false,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-airtel",
+   "category": "image_fact",
+   "question": "By how much did Bharti Airtel decline?",
+   "returned": 8,
+   "top": [
+    [
+     "Indian markets close mixed on Tuesday; Sensex drops 71 point",
+     0.396
+    ],
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.393
+    ],
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.382
+    ]
+   ],
+   "rank": 2,
+   "reciprocal_rank": 0.5,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-tata-steel",
+   "category": "image_fact",
+   "question": "Tata Steel share move today",
+   "returned": 8,
+   "top": [
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.488
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.488
+    ],
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.451
+    ]
+   ],
+   "rank": 3,
+   "reciprocal_rank": 0.3333333333333333,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "img-ultratech",
+   "category": "image_fact",
+   "question": "How did UltraTech Cement shares do today?",
+   "returned": 8,
+   "top": [
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.422
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.422
+    ],
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.415
+    ]
+   ],
+   "rank": 3,
+   "reciprocal_rank": 0.3333333333333333,
+   "precision": 0.125,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "broad-market-today",
+   "category": "broad",
+   "question": "How is the market today?",
+   "returned": 9,
+   "top": [
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.546
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.546
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.541
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.5555555555555556,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "broad-summary",
+   "category": "broad",
+   "question": "Give me a summary of today's Indian stock market",
+   "returned": 9,
+   "top": [
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.607
+    ],
+    [
+     "Stock Market Update 9 December 2026: Sensex Gains Over 300 P",
+     0.605
+    ],
+    [
+     "Stock Market Update 9 December 2026: Sensex Gains Over 300 P",
+     0.605
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.6666666666666666,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "broad-why-up",
+   "category": "broad",
+   "question": "Why is the stock market up today?",
+   "returned": 9,
+   "top": [
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.552
+    ],
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.55
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.535
+    ]
+   ],
+   "rank": 2,
+   "reciprocal_rank": 0.5,
+   "precision": 0.1111111111111111,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "broad-global-cues",
+   "category": "broad",
+   "question": "What are the global cues for Indian markets today?",
+   "returned": 9,
+   "top": [
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.634
+    ],
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.633
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.606
+    ]
+   ],
+   "rank": 2,
+   "reciprocal_rank": 0.5,
+   "precision": 0.2222222222222222,
+   "hit@1": false,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "broad-ai-rotation",
+   "category": "broad",
+   "question": "Why are investors moving money from AI stocks into India?",
+   "returned": 8,
+   "top": [
+    [
+     "Asia’s non-AI market beneficiaries: Watch these markets as t",
+     0.7
+    ],
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.672
+    ],
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.636
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.625,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "neg-pizza",
+   "category": "off_topic",
+   "question": "Best pizza in Mumbai",
+   "returned": 3,
+   "top": [
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.293
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.252
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.252
+    ]
+   ],
+   "passed": false
+  },
+  {
+   "id": "neg-cricket",
+   "category": "off_topic",
+   "question": "cricket world cup schedule",
+   "returned": 0,
+   "top": [],
+   "passed": true
+  },
+  {
+   "id": "neg-weather",
+   "category": "off_topic",
+   "question": "weather in Delhi tomorrow",
+   "returned": 8,
+   "top": [
+    [
+     "Stock market outlook today, 9 Dec:Sensex, Nifty prediction-D",
+     0.341
+    ],
+    [
+     "Nifty, Sensex open flat as investors await Fed commentary; 2",
+     0.311
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.308
+    ]
+   ],
+   "passed": false
+  },
+  {
+   "id": "neg-recipe",
+   "category": "off_topic",
+   "question": "How do I make butter chicken?",
+   "returned": 0,
+   "top": [],
+   "passed": true
+  },
+  {
+   "id": "var-typo-gainers",
+   "category": "variant",
+   "question": "wich stoks were top gainrs on nifty today",
+   "returned": 8,
+   "top": [
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.477
+    ],
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.452
+    ],
+    [
+     "Stock Market Today: Sensex, Nifty Trade Higher",
+     0.449
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.125,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "var-ticker-hcl",
+   "category": "variant",
+   "question": "HCLTECH percent change today",
+   "returned": 6,
+   "top": [
+    [
+     "Titan Company, HCL Tech, BEL, NTPC among top gainers and los",
+     0.463
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.294
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.294
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.16666666666666666,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  },
+  {
+   "id": "var-reworded-fii",
+   "category": "variant",
+   "question": "net purchases by foreign institutional investors in Indian equities on Tuesday",
+   "returned": 8,
+   "top": [
+    [
+     "India’s anti-AI hedge explained: these stocks will benefit f",
+     0.599
+    ],
+    [
+     "India's Growth Momentum Strengthens: 6 ETFs to Play Its Long",
+     0.567
+    ],
+    [
+     "Asia’s non-AI market beneficiaries: Watch these markets as t",
+     0.506
+    ]
+   ],
+   "rank": null,
+   "reciprocal_rank": 0.0,
+   "precision": 0.0,
+   "hit@1": false,
+   "hit@3": false,
+   "hit@8": false,
+   "passed": false
+  },
+  {
+   "id": "var-hinglish",
+   "category": "variant",
+   "question": "aaj sensex kitna upar hai",
+   "returned": 8,
+   "top": [
+    [
+     "Sensex Jumps 422 Points, Nifty Reclaims 26K On IT And Bankin",
+     0.346
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.315
+    ],
+    [
+     "Sensex Today Trades Higher | Nifty Above 25,950 | Eternal & ",
+     0.315
+    ]
+   ],
+   "rank": 1,
+   "reciprocal_rank": 1.0,
+   "precision": 0.75,
+   "hit@1": true,
+   "hit@3": true,
+   "hit@8": true,
+   "passed": true
+  }
+ ]
+}

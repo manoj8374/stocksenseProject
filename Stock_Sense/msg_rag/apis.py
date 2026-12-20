@@ -1,516 +1,468 @@
-from fastapi import FastAPI, BackgroundTasks, HTTPException
-from apscheduler.schedulers.background import BackgroundScheduler
-from datetime import datetime
-import os
+"""Stock Sense API.
+
+Run from this folder:   uvicorn apis:app --host 0.0.0.0 --port 8000
+Configuration is read from a .env file in this folder (see .env.example).
+"""
+import html
 import logging
-import requests
-from dotenv import load_dotenv
-from news_processor import NewsPipeline, SimpleNewsQuery, EmbeddingModel, NewsSummarizer
-from typing import Dict, Optional
-from groq import Groq
-from llama_index.core.agent import ReActAgent
-from llama_index.llms.groq import Groq as GroqLLM
-from llama_index.core.tools import FunctionTool
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from fastapi.responses import JSONResponse
-from qdrant_client import QdrantClient
-import yfinance as yf
+import os
 import re
-import json
+import sys
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Optional
 
-def convert_markdown_to_html(text):
-    """Converts markdown bold (**text**) to HTML bold (<b>text</b>)."""
-    return re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text)
+BASE_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE_DIR))  # allow `uvicorn msg_rag.apis:app` from the parent folder too
 
-load_dotenv()
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-ALPHA_VANTAGE_API_KEY = os.getenv("ALPHA_VANTAGE_API_KEY")
-EODHD_API_KEY = os.getenv("EODHD_API_KEY")
-QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
-QDRANT_URL = os.getenv("QDRANT_URL")
+from dotenv import load_dotenv
 
-logging.basicConfig(level=logging.INFO)
+load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR.parent / ".env")
 
-app = FastAPI(title="Stock Market API", version="1.0")
+from apscheduler.schedulers.background import BackgroundScheduler
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
+
+import market
+from llm import LLM, LLMUnavailable
+import storage
+import vision
+from news_processor import ANSWER_SYSTEM, NewsPipeline, NewsSummarizer, answer_prompt, today_ist
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("stocksense")
+
+
+def env(name: str) -> Optional[str]:
+    value = (os.getenv(name) or "").strip()
+    return value or None
+
+
+GROQ_API_KEY = env("GROQ_API_KEY")
+GROQ_MODEL = env("GROQ_MODEL")
+QDRANT_URL = env("QDRANT_URL")
+QDRANT_API_KEY = env("QDRANT_API_KEY")
+QDRANT_COLLECTION = env("QDRANT_COLLECTION") or "News_Articles"
+NEWS_API_KEY = env("NEWS_API_KEY") or env("SERPER_API_KEY")  # serper.dev key
+EODHD_API_KEY = env("EODHD_API_KEY")
+NEWS_CRON_HOURS = env("NEWS_CRON_HOURS") or "9,16"  # IST
+# Set ENABLE_SCHEDULER=false when an external cron job (jobs.py) collects the news instead.
+ENABLE_SCHEDULER = (env("ENABLE_SCHEDULER") or "true").lower() not in ("0", "false", "no")
+
+llm = LLM(GROQ_API_KEY, GROQ_MODEL)
+if not llm.available:
+    logger.warning("GROQ_API_KEY is not set: charts and alerts work, chat and reports are disabled.")
+
+news_pipeline: Optional[NewsPipeline] = None
+if QDRANT_URL and llm.available:
+    try:
+        news_pipeline = NewsPipeline(
+            news_api_key=NEWS_API_KEY,
+            qdrant_api_key=QDRANT_API_KEY,
+            qdrant_url=QDRANT_URL,
+            collection_name=QDRANT_COLLECTION,
+            llm=llm,
+        )
+    except Exception as e:
+        logger.error("Failed to initialize NewsPipeline: %s", e)
+else:
+    logger.info("News archive disabled (needs QDRANT_URL, QDRANT_API_KEY and GROQ_API_KEY); "
+                "reports will use live headlines instead.")
+
+
+def run_news_pipeline():
+    if not news_pipeline:
+        return
+    try:
+        logger.info("Running news pipeline...")
+        news_pipeline.run()
+    except Exception as e:
+        logger.error("News pipeline execution failed: %s", e)
+
+
+scheduler = BackgroundScheduler(timezone="Asia/Kolkata")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if news_pipeline and ENABLE_SCHEDULER:
+        try:
+            scheduler.add_job(run_news_pipeline, "cron", hour=NEWS_CRON_HOURS, minute=5)
+            scheduler.start()
+        except Exception as e:
+            logger.error("Failed to start scheduler: %s", e)
+    yield
+    if scheduler.running:
+        scheduler.shutdown(wait=False)
+
+
+app = FastAPI(title="Stock Sense API", version="2.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-try:
-    news_pipeline = NewsPipeline(
-        news_api_key=os.getenv("NEWS_API_KEY"),
-        qdrant_api_key=QDRANT_API_KEY,
-        qdrant_url=QDRANT_URL,
-        collection_name="Todays_Collection",
-        llm_api_key=GROQ_API_KEY
-    )
-except Exception as e:
-    logging.error(f"Failed to initialize NewsPipeline: {str(e)}")
-    news_pipeline = None
 
-def run_news_pipeline():
-    if not news_pipeline:
-        logging.error("NewsPipeline is not initialized")
-        return
-    
-    try:
-        logging.info(f"🚀 Running News Pipeline at {datetime.now()}...")
-        scraped_articles = news_pipeline.process_news()
-        news_pipeline.process_scraped_articles(scraped_articles[:5])
-        logging.info("✅ News processing completed")
-    except Exception as e:
-        logging.error(f"News pipeline execution failed: {str(e)}")
+# ------------------------------------------------------------- helpers ----
 
-@app.get("/storing_articles")
-def fetch_and_process_news(background_tasks: BackgroundTasks):
-    """Trigger news processing in the background"""
-    if not news_pipeline:
-        raise HTTPException(status_code=500, detail="News pipeline is not available")
-    
-    background_tasks.add_task(run_news_pipeline)
-    return {"message": "News processing started in the background."}
-
-class ReportQuery(BaseModel):
-    user_query: str
-
-@app.get("/daily-report")
-async def generate_daily_report():
-    if not news_pipeline:
-        raise HTTPException(status_code=500, detail="News pipeline is not available")
-    
-    try:
-        qdrant_client = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY, timeout=60)
-        simple_news_query = SimpleNewsQuery(qdrant_client, "News_Articles")
-        embedding = EmbeddingModel()
-        vector = embedding.get_embedding("Indian stock market news today: Sensex, Nifty, top gainers, top losers, Q3 results, earnings, stock movements, macroeconomic updates, sector performance")
-        current_datetime = datetime.now()
-        # current_datetime.strftime("%Y-%m-%d")
-        news_results = simple_news_query.query_news(vector, "2025-02-11", limit=8)
-
-        llm_client = Groq(api_key=GROQ_API_KEY)
-        news_summarizer = NewsSummarizer(llm_client)
-        print(f"📢 Queried News Articles:\n{news_results}")
-
-        summarized_news = news_summarizer.generate_summary(news_results)
-
-        print(f"📢 Stock Market Summary:\n{summarized_news}")
-        formatted_news = convert_markdown_to_html(summarized_news)
-
-        return JSONResponse(content=formatted_news)
-    except Exception as e:
-        logging.error(f"Failed to generate daily report: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to generate daily report")
-
-if not GROQ_API_KEY:
-    raise ValueError("Missing GROQ_API_KEY in environment variables")
-llm_client = Groq(api_key=GROQ_API_KEY)
+def md_to_html(text: str) -> str:
+    """Escape LLM output and convert the little markdown we ask for into safe HTML."""
+    text = html.escape((text or "").strip(), quote=False)
+    text = re.sub(r"^#{1,6}\s*(.+)$", r"<b>\1</b>", text, flags=re.MULTILINE)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    text = re.sub(r"^\s*[\*\-]\s+", "• ", text, flags=re.MULTILINE)
+    return text.replace("\n", "<br>")
 
 
-
-# Consrtaints for News Summary
-MAX_CHARS = 2500  
-MAX_DAYS = 5 
-
-def extract_symbol_from_query(user_query: str, query_type: str):
-    """
-    Uses Llama3 to extract the correct symbol (stock ticker, commodity name, or crypto symbol) from user input.
-    Only applies if the function requires a symbol for an API request.
-    """
-    prompt = (
-        f"You are an intelligent finance assistant. The user is asking about {query_type}."
-        f"Extract the correct symbol or name from their query.\n\n"
-        f"User Query: '{user_query}'\n\n"
-        f"Respond with only the symbol or name, nothing else."
-    )
-
-    try:
-        response = llm_client.chat.completions.create(
-            model="llama3-70b-8192",
-            messages=[{"role": "system", "content": prompt}],
-            temperature=0.3,
-            top_p=0.9
-        )
-        print(response.choices[0].message.content.strip())
-        return response.choices[0].message.content.strip()
-    except Exception as e:
-        logging.error(f"Symbol extraction error: {str(e)}")
-        return None
-
-
-def get_stock_news(user_query: str, api_token: str = EODHD_API_KEY):
-    """
-    Fetches stock news only if a valid stock ticker is extracted.
-    """
-    symbol = extract_symbol_from_query(user_query, "a stock ticker")
-    if not symbol:
-        return "⚠️ Unable to determine the stock symbol from your query. Please try again."
-
-    url = f'https://eodhd.com/api/news?s={symbol}.US&offset=0&limit=10&api_token={api_token}&fmt=json'
-    
-    try:
-        response = requests.get(url)
-        response.raise_for_status()
-        news = response.json()
-    except requests.RequestException as e:
-        logging.error(f"Stock news API error: {str(e)}")
-        return "❌ Unable to fetch stock news. Please try again later."
-    
-    content_list, total_chars = [], 0
-    for article in news:
-        content = article.get("content", "")
-        if total_chars + len(content) <= MAX_CHARS:
-            content_list.append(content)
-            total_chars += len(content)
-    
-    if not content_list:
-        return f"ℹ️ No relevant news articles found for {symbol} at the moment."
-
-    summary_prompt = (
-        f"You are a stock market expert chatbot assisting a user with stock updates.\n"
-        f"The user asked: '{user_query}'.\n"
-        f"Summarize the following stock news while focusing on answering the user's question:\n\n"
-        f"Don't give me any reasoning like I'd be happy to provide you with the latest news about. I want only the summary"
-        + "\n".join(content_list)
-    )
-    
-    try:
-        response = llm_client.chat.completions.create(
-            model="llama3-70b-8192",
-            messages=[{"role": "system", "content": summary_prompt}],
-            temperature=0.3,
-            top_p=0.9
-        )
-        summary_response = response.choices[0].message.content.strip()
-        text = f"📢 **Summary of Latest News for {symbol}:**\n\n{summary_response}"
-        return {
-            "summary": convert_markdown_to_html(text),
-        }
-        
-    except Exception as e:
-        logging.error(f"LLM summarization error: {str(e)}")
-        return "⚠️ Unable to generate a news summary at this time. Please check back later."
-
-
-
-def convert_stock_data_for_chart(raw_data, symbol):
-    """
-    Converts raw stock price data into a format suitable for charting.
-    - "name" will be the formatted date (Month Day).
-    - "value" will be the closing price.
-    
-    :param raw_data: Dictionary containing stock price data.
-    :return: List of dictionaries formatted for chart usage.
-    """
-    # Extract closing prices
-    closing_prices = raw_data.get(('Close', symbol), {})
-
-    if not closing_prices:
-        return []
-
-    # Convert to required format
-    formatted_data = [
-        {
-            "name": date.strftime("%b %d"),  # Format as "Feb 04"
-            "value": round(price, 2)  # Round price to 2 decimal places
-        }
-        for date, price in closing_prices.items()
+def sources_of(articles, limit: int = 6):
+    return [
+        {"title": a["title"], "link": a["link"], "source": a.get("source", "")}
+        for a in articles[:limit]
+        if a.get("link")
     ]
 
+
+def images_of(articles, limit: int = 4):
+    """Stored images worth showing for this result: matched the question and saved in the bucket."""
+    found = []
+    for article in articles:
+        for image in article.get("images", []):
+            if not image.get("show") or not image.get("s3_thumb_key") or not image.get("s3_key"):
+                continue
+            found.append({
+                "kind": image["kind"],
+                "title": image["title"],
+                "description": image["description"],
+                # Paths on this API; each redirects to a one-hour signed link.
+                "thumb": "/image/" + image["s3_thumb_key"][len("news/"):],
+                "full": "/image/" + image["s3_key"][len("news/"):],
+                "article_title": article["title"],
+                "link": article["link"],
+                "source": article.get("source", ""),
+                "score": image["score"],
+            })
+    found.sort(key=lambda i: i["score"] or 0, reverse=True)
+    return found[:limit]
+
+
+def index_snapshot() -> str:
+    lines = []
+    for q in market.get_quotes(market.INDICES + [("INR=X", "USD / INR"), ("BZ=F", "Brent Crude (USD)")]):
+        lines.append(f"- {q['name']}: {q['price']:,.2f} ({q['change']:+,.2f}, {q['change_pct']:+.2f}%) as of {q['as_of']}")
+    return "\n".join(lines)
+
+
+def price_response(quote: dict, title: str, unit: Optional[str] = None) -> dict:
     return {
-        "stock_price": formatted_data,
-    }
-
-def get_stock_price(user_query: str):
-    """
-    Fetches stock price data for the last 5 days using Yahoo Finance.
-    """
-    symbol = extract_symbol_from_query(user_query, "a stock ticker")
-    if not symbol:
-        return "⚠️ Unable to determine the stock symbol from your query. Please try again."
-    
-    try:
-        df = yf.download(symbol, period="5d")
-        if df.empty:
-            return f"❌ No stock data found for {symbol}."
-        print(df.tail(5).to_dict())
-        data = convert_stock_data_for_chart(df.tail(5).to_dict(), symbol)
-        print(data)
-        return data
-    except Exception as e:
-        logging.error(f"Yahoo Finance API error: {str(e)}")
-        return f"❌ Unable to fetch stock price data for {symbol}. Please try again later."
-    
-
-VALID_COMMODITIES = {
-    "COPPER", "NATURAL_GAS", "BRENT", "WTI", "ALUMINUM",
-    "WHEAT", "CORN", "COTTON", "SUGAR", "COFFEE", "ALL_COMMODITIES"
-}
-
-
-def extract_commodity_from_query(user_query: str) -> str:
-    """
-    Uses Llama3 to extract the correct commodity name from the user query.
-    Ensures the extracted name matches one of the valid commodities.
-    If no valid commodity is found, defaults to 'ALL_COMMODITIES'.
-    """
-    prompt = (
-        f"You are an expert in financial markets. The user is asking about commodities.\n"
-        f"Extract the commodity name from the query. Ensure it matches one of these valid names:\n"
-        f"{', '.join(VALID_COMMODITIES)}\n\n"
-        f"User Query: '{user_query}'\n\n"
-        f"Respond with only the exact commodity name from the list above. If none match, respond with 'ALL_COMMODITIES'."
-    )
-
-    try:
-        response = llm_client.chat.completions.create(
-            model="llama3-70b-8192",
-            messages=[{"role": "system", "content": prompt}],
-            temperature=0,
-            top_p=1
-        )
-        commodity = response.choices[0].message.content.strip().upper()
-
-        # Ensure extracted commodity is valid
-        return commodity if commodity in VALID_COMMODITIES else "ALL_COMMODITIES"
-    
-    except Exception as e:
-        logging.error(f"Commodity extraction error: {str(e)}")
-        return "ALL_COMMODITIES"  # Default fallback
-
-
-def get_commodity_data(user_query: str, api_key: str = ALPHA_VANTAGE_API_KEY):
-    """
-    Extracts the commodity name from the user query and fetches its price data.
-    Returns data for the last 3 available dates.
-    """
-    # Step 1: Extract commodity name
-    commodity = extract_commodity_from_query(user_query)
-
-    # Step 2: Construct API URL
-    url = f'https://www.alphavantage.co/query?function={commodity}&interval=daily&apikey={api_key}'
-
-    try:
-        response = requests.get(url)
-        response.raise_for_status()
-        data = response.json()
-    except requests.RequestException as e:
-        logging.error(f"Commodity data API error: {str(e)}")
-        return f"❌ Unable to fetch data for {commodity}. Please try again later."
-
-    # Step 3: Extract only the last 3 dates
-    time_series = data.get("data", [])  # Adjust based on Alpha Vantage JSON response format
-    last_3_dates = time_series[:5] if len(time_series) >= 5 else time_series
-    print(last_3_dates)
-
-    return {
-        "commodity": commodity,
-        "last_5_dates_data": last_3_dates
+        "type": "price",
+        "title": title,
+        "symbol": quote["symbol"],
+        "unit": unit or market.get_currency(quote["symbol"]) or "",
+        "price": quote["price"],
+        "change": quote["change"],
+        "change_pct": quote["change_pct"],
+        "as_of": quote["as_of"],
+        "series": quote["series"],
+        "recent": quote["series"][-5:][::-1],
     }
 
 
-
-def get_crypto_exchange_rate(user_query: str, api_key: str = ALPHA_VANTAGE_API_KEY):
-    """
-    Extracts the correct cryptocurrency pair from the user query and fetches exchange rate.
-    If no specific pair is given, fetches general crypto market data.
-    """
-    pair = extract_symbol_from_query(user_query, "a cryptocurrency pair (e.g., BTC/USD, ETH/USDT)")
-    
-    if pair and "/" in pair:
-        from_currency, to_currency = pair.split("/")
-        url = f'https://www.alphavantage.co/query?function=CURRENCY_EXCHANGE_RATE&from_currency={from_currency}&to_currency={to_currency}&apikey={api_key}'
-    else:
-        url = f'https://www.alphavantage.co/query?function=CRYPTO_MARKET&apikey={api_key}'
-
-    try:
-        response = requests.get(url)
-        response.raise_for_status()
-        data = response.json()
-    except requests.RequestException as e:
-        logging.error(f"Crypto exchange API error: {str(e)}")
-        return "❌ Unable to fetch crypto data. Please try again later."
-
-    return {
-        "user_query": user_query,
-        "crypto_data": data
-    }
-
-def get_gdp_data(api_key: str = ALPHA_VANTAGE_API_KEY):
-    """
-    Fetches real GDP data.
-    """
-    url = f'https://www.alphavantage.co/query?function=REAL_GDP&interval=annual&apikey={api_key}'
-    response = requests.get(url)
-    if response.status_code != 200:
-        return "❌ Unable to fetch GDP data. Please try again later."
-    
-    data = response.json()
-    current_year = datetime.now().year
-    filtered_data = [entry for entry in data["data"] if int(entry["date"][:4]) >= current_year - 10]
-
-    filtered_data_structure = {
-        "name": data["name"],
-        "interval": data["interval"],
-        "unit": data["unit"],
-        "data": filtered_data
-    }
-    print(filtered_data)
-    return filtered_data_structure
-
-def get_global_quote(user_query: str, api_key: str = ALPHA_VANTAGE_API_KEY):
-    """
-    Fetches a stock quote only if a valid stock ticker is extracted.
-    """
-    symbol = extract_symbol_from_query(user_query, "a stock ticker")
-    if not symbol:
-        return "⚠️ Unable to determine the stock symbol from your query. Please try again."
-
-    url = f'https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol={symbol}&apikey={api_key}'
-
-    try:
-        response = requests.get(url)
-        response.raise_for_status()
-        data = response.json()
-    except requests.RequestException as e:
-        logging.error(f"Global stock quote API error: {str(e)}")
-        return f"❌ Unable to fetch global quote for {symbol}. Please try again later."
-
-    return {
-        "stock_quote": data
-    }
+def text_response(text: str) -> dict:
+    return {"type": "text", "text": text}
 
 
+# ---------------------------------------------------------------- chat ----
 
-# Initialize ReAct Agent
-try:
-    agent = ReActAgent.from_tools(
-        [
-            FunctionTool.from_defaults(get_stock_news),
-            FunctionTool.from_defaults(get_commodity_data),
-            FunctionTool.from_defaults(get_crypto_exchange_rate),
-            FunctionTool.from_defaults(get_gdp_data),
-            FunctionTool.from_defaults(get_stock_price),
-        ],
-        llm=GroqLLM(model="llama3-70b-8192", api_key=GROQ_API_KEY),
-        verbose=True
-    )
-except Exception as e:
-    logging.error(f"Failed to initialize ReAct Agent: {str(e)}")
-    agent = None
+ROUTER_PROMPT = """You route questions for a finance assistant focused on Indian markets.
+Respond with ONLY a JSON object, no prose:
+{{"category": "...", "symbol": "...", "name": "...", "country": "..."}}
+
+category must be one of:
+- "stock_price": price / chart / performance of a specific stock or index
+- "stock_news": news about a specific company or stock
+- "market_news": general market news, "how is the market today", market summary
+- "commodity": price of a commodity
+- "crypto": price or exchange rate of a cryptocurrency
+- "gdp": GDP of a country
+- "general": any other finance, investing or economics question (concepts, explanations, comparisons)
+- "none": not related to finance at all
+
+symbol rules:
+- stock_price / stock_news: the Yahoo Finance ticker. Indian companies use the NSE suffix
+  (RELIANCE.NS, TCS.NS, HDFCBANK.NS). US companies have no suffix (AAPL, TSLA).
+  Indices: ^NSEI (Nifty 50), ^NSEBANK (Bank Nifty), ^BSESN (Sensex), ^GSPC (S&P 500), ^IXIC (Nasdaq).
+- commodity: exactly one of {commodities}
+- crypto: Yahoo pair such as BTC-USD, ETH-USD, BTC-INR
+- otherwise: ""
+name: the human readable name of the company / index / commodity / coin, else "".
+country: for gdp, the ISO 3166-1 alpha-2 code (IN, US, CN ...). Default "IN". Otherwise "".
+
+Question: {question}"""
 
 
-
-FUNCTIONS = {
-    "stock_news": get_stock_news,
-    "commodity_data": get_commodity_data,
-    "crypto_exchange_rate": get_crypto_exchange_rate,
-    "gdp_data": get_gdp_data,
-    "stock_price": get_stock_price,
-}
-
-
-def classify_query(user_query: str) -> Optional[str]:
-    """
-    Uses Llama3 to classify the user's query and map it to a function.
-    Returns the function key or None if the query is irrelevant.
-    """
-    prompt = (
-        f"You are a finance chatbot. Based on the user's query, classify it into one of these categories:\n"
-        f"- 'stock_news' (if the query is about stock-related news)\n"
-        f"- 'commodity_data' (if the query is about commodities like gold, oil, etc.)\n"
-        f"- 'crypto_exchange_rate' (if the query is about crypto exchange rates like BTC/USD)\n"
-        f"- 'global_stock_quote' (if the query is about stock prices)\n"
-        f"- 'gdp_data' (if the query is about GDP data)\n\n"
-        f"- 'stock_price' (if the query is asking about stock prices)\n"
-        f"Otherwise, respond with 'none'.\n\n"
-        f"User Query: '{user_query}'\n\n"
-        f"Respond with only one word: the category name or 'none'."
-    )
-
-    try:
-        response = llm_client.chat.completions.create(
-            model="llama3-70b-8192",
-            messages=[{"role": "system", "content": prompt}],
-            temperature=0,
-            top_p=1
-        )
-        category = response.choices[0].message.content.strip().lower()
-        return category if category in FUNCTIONS else None
-    
-    except Exception as e:
-        logging.error(f"Query classification error: {str(e)}")
-        return None
-
-# API Endpoint for Chatbot Queries
 class UserQuery(BaseModel):
     query: str
 
 
+def handle_price(symbol: str, name: str, kind: str) -> dict:
+    if not symbol:
+        return text_response("I couldn't work out which stock you mean. Try the company name or ticker, e.g. 'Reliance share price'.")
+    candidates = [symbol]
+    if kind == "stock_price" and "." not in symbol and not symbol.startswith("^"):
+        candidates.append(symbol + ".NS")  # bare Indian tickers
+    for candidate in candidates:
+        quote = market.get_quote(candidate.upper(), name or candidate)
+        if quote:
+            return price_response(quote, name or candidate)
+    return text_response(f"No price data found for {name or symbol} ({symbol}).")
+
+
+def handle_commodity(symbol: str) -> dict:
+    key = (symbol or "").upper().replace(" ", "_")
+    if key not in market.COMMODITIES:
+        return text_response("I can show prices for: " + ", ".join(v[1] for v in market.COMMODITIES.values()) + ".")
+    ticker, name, unit = market.COMMODITIES[key]
+    quote = market.get_quote(ticker, name)
+    if not quote:
+        return text_response(f"Could not fetch {name} prices right now. Please try again shortly.")
+    return price_response(quote, name, unit)
+
+
+def handle_stock_news(question: str, symbol: str, name: str) -> dict:
+    if not symbol:
+        return handle_market_news(question)
+    label = name or symbol
+    articles = market.eodhd_news(symbol, EODHD_API_KEY) if EODHD_API_KEY else []
+    if not articles:
+        articles = market.yahoo_news(symbol)
+    if not articles and NEWS_API_KEY:
+        articles = market.serper_news(f"{label} stock news", NEWS_API_KEY, 8)
+    if not articles:
+        return text_response(f"No recent news found for {label}.")
+    news_text = "\n".join(f"- {a['title']}: {a['summary']}" for a in articles)
+    summary = llm.chat(
+        f"The user asked: '{question}'.\nSummarise the news below about {label} in 4-6 bullet points, "
+        f"focusing on what answers the question. Use only these facts. No preamble.\n\n{news_text}",
+        system="You are a stock market analyst.",
+    )
+    return {"type": "summary", "title": f"Latest news: {label}", "html": md_to_html(summary), "sources": sources_of(articles)}
+
+
+def handle_market_news(question: str) -> dict:
+    articles = []
+    if news_pipeline:
+        try:
+            articles = news_pipeline.search(question, date=today_ist(), limit=8)
+        except Exception as e:
+            logger.error("Qdrant search failed: %s", e)
+    if not articles:
+        articles = market.market_headlines(NEWS_API_KEY)
+    if not articles:
+        return text_response("I couldn't fetch market news right now. Please try again shortly.")
+    summary = llm.chat(answer_prompt(question, articles, index_snapshot()), system=ANSWER_SYSTEM)
+    return {"type": "summary", "title": "Market news", "html": md_to_html(summary), "sources": sources_of(articles),
+            "images": images_of(articles)}
+
+
+def handle_gdp(country: str) -> dict:
+    data = market.world_bank_gdp((country or "IN").upper())
+    if not data:
+        return text_response("Could not fetch GDP data right now. Please try again shortly.")
+    return {"type": "gdp", **data}
+
+
+def handle_general(question: str) -> dict:
+    answer = llm.chat(
+        question,
+        system="You are StockSense, a helpful finance assistant focused on Indian markets. Answer clearly "
+               "and concisely (under 200 words). Explain concepts simply. Do not invent live prices or "
+               "news, and do not give personalised buy/sell advice. Plain text with short bullet points "
+               "only: no LaTeX, no tables, write formulas inline like P/E = Price / EPS.",
+    )
+    return {"type": "summary", "title": "", "html": md_to_html(answer), "sources": []}
+
+
 @app.post("/query")
-async def process_query(user_query: UserQuery) -> Dict[str, str]:
-    """
-    Handles user queries dynamically and routes them to the correct function.
-    """
-    if not agent:
-        raise HTTPException(status_code=500, detail="Chat service unavailable")
-
-    # Step 1: Classify the query
-    function_key = classify_query(user_query.query)
-    if not function_key:
-        return {"response": "❌ I'm sorry, but I can't help with that. Try asking about stocks, commodities, or crypto."}
-
-    # Step 2: Call the relevant function dynamically
-    function_to_call = FUNCTIONS[function_key]
+def process_query(user_query: UserQuery) -> dict:
+    """Classifies the question and answers it with live data. Returns {"type": ..., ...}."""
+    question = user_query.query.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Query is empty")
     try:
-        response = function_to_call(user_query.query)
-        return {"response": str(response)}
+        route = llm.chat_json(ROUTER_PROMPT.format(
+            commodities=", ".join(market.COMMODITIES), question=question
+        )) or {}
+        category = str(route.get("category") or "general").lower()
+        symbol = str(route.get("symbol") or "").strip()
+        name = str(route.get("name") or "").strip()
+
+        if category in ("stock_price", "crypto"):
+            return handle_price(symbol, name, category)
+        if category == "commodity":
+            return handle_commodity(symbol)
+        if category == "stock_news":
+            return handle_stock_news(question, symbol, name)
+        if category == "market_news":
+            return handle_market_news(question)
+        if category == "gdp":
+            return handle_gdp(str(route.get("country") or "IN"))
+        if category == "none":
+            return text_response("I can only help with markets and finance. Try asking about a stock, "
+                                 "commodity, crypto, GDP or today's market news.")
+        return handle_general(question)
+    except LLMUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
-        logging.error(f"Function execution failed: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to process query")
+        logger.exception("Query failed")
+        raise HTTPException(status_code=500, detail=f"Failed to process query: {e}")
 
 
-YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/^NSEI?range=5d&interval=1d"
+# -------------------------------------------------------- daily report ----
+
+REPORT_QUERY = ("Indian stock market news today: Sensex, Nifty, top gainers, top losers, results, earnings, "
+                "stock movements, FII DII, macroeconomic updates, sector performance")
+_report_cache: dict = {}
+
+
+@app.get("/daily-report")
+def generate_daily_report(refresh: bool = False) -> dict:
+    date = today_ist()
+    cached_report = _report_cache.get(date)
+    if cached_report and not refresh and time.time() - cached_report[0] < 1800:
+        return cached_report[1]
+
+    articles, origin = [], "live headlines"
+    if news_pipeline:
+        try:
+            articles = news_pipeline.search(REPORT_QUERY, date=date, limit=10)
+            if articles:
+                origin = "news archive"
+        except Exception as e:
+            logger.error("Qdrant search failed: %s", e)
+    if not articles:
+        articles = market.market_headlines(NEWS_API_KEY)
+
+    snapshot = index_snapshot()
+    if not articles and not snapshot:
+        raise HTTPException(status_code=503, detail="No market data or news available right now. Try again shortly.")
+
+    try:
+        report = NewsSummarizer(llm).generate_summary(articles, snapshot, date)
+    except LLMUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        logger.exception("Daily report failed")
+        raise HTTPException(status_code=500, detail=f"Failed to generate daily report: {e}")
+
+    images = []
+    if news_pipeline and origin == "news archive":
+        try:
+            images = images_of(news_pipeline.day_images(date), 6)
+        except Exception as e:
+            logger.warning("Could not load the day's images: %s", e)
+    payload = {"date": date, "report": md_to_html(report), "sources": sources_of(articles, 10), "based_on": origin,
+               "images": images}
+    _report_cache.clear()
+    _report_cache[date] = (time.time(), payload)
+    return payload
+
+
+@app.api_route("/storing_articles", methods=["GET", "POST"])
+def fetch_and_process_news(background_tasks: BackgroundTasks):
+    """Collect today's news into Qdrant in the background."""
+    if not news_pipeline:
+        raise HTTPException(
+            status_code=503,
+            detail="News archive is not configured. Set QDRANT_URL, QDRANT_API_KEY and GROQ_API_KEY.",
+        )
+    background_tasks.add_task(run_news_pipeline)
+    return {"message": "News processing started in the background. It takes a few minutes."}
+
+
+# ------------------------------------------------- dashboard and alerts ----
 
 @app.get("/market-data")
-def get_market_data():
-    """Fetch the last 5 days of NIFTY and BANKNIFTY data."""
-    nifty_df = yf.download("^NSEI", period="30d")
-    banknifty_df = yf.download("^NSEBANK", period="30d")
-
-    if nifty_df.empty or banknifty_df.empty:
-        return {"error": "No stock data found for NIFTY or BANKNIFTY"}
-
-    nifty_data = convert_stock_data_for_chart(nifty_df.tail(30).to_dict(), "^NSEI")
-    banknifty_data = convert_stock_data_for_chart(banknifty_df.tail(30).to_dict(), "^NSEBANK")
-
+def get_market_data() -> dict:
+    """30 days of NIFTY / BANKNIFTY closes plus an index snapshot."""
+    quotes = {q["symbol"]: q for q in market.get_quotes(market.INDICES)}
+    nifty, banknifty = quotes.get("^NSEI"), quotes.get("^NSEBANK")
+    if not nifty and not banknifty:
+        raise HTTPException(status_code=503, detail="Could not fetch index data from Yahoo Finance. Try again shortly.")
     return {
-        "nifty": nifty_data["stock_price"],
-        "banknifty": banknifty_data["stock_price"],
+        "nifty": nifty["series"] if nifty else [],
+        "banknifty": banknifty["series"] if banknifty else [],
+        "indices": [
+            {k: q[k] for k in ("symbol", "name", "price", "change", "change_pct", "as_of")}
+            for q in quotes.values()
+        ],
     }
 
 
+@app.get("/alerts")
+def get_alerts() -> dict:
+    """Notable moves across a watchlist of indices, large caps, gold, crude and USD/INR."""
+    alerts = []
+    for q in market.get_quotes(market.WATCHLIST):
+        pct = q["change_pct"]
+        magnitude = abs(pct)
+        severity = "high" if magnitude >= 2 else "medium" if magnitude >= 1 else "info"
+        verb = "is up" if pct > 0 else "is down" if pct < 0 else "is flat"
+        alerts.append({
+            "symbol": q["symbol"],
+            "name": q["name"],
+            "price": q["price"],
+            "change": q["change"],
+            "change_pct": pct,
+            "severity": severity,
+            "as_of": q["as_of"],
+            "message": f"{q['name']} {verb} {magnitude:.2f}% at {q['price']:,.2f} (last close {q['as_of']}).",
+        })
+    if not alerts:
+        raise HTTPException(status_code=503, detail="Could not fetch market data from Yahoo Finance. Try again shortly.")
+    alerts.sort(key=lambda a: abs(a["change_pct"]), reverse=True)
+    return {"alerts": alerts, "headlines": sources_of(market.market_headlines(NEWS_API_KEY), 5)}
 
-# Scheduler Setup
-scheduler = BackgroundScheduler()
-try:
-    scheduler.add_job(run_news_pipeline, "cron", hour=13, minute=2)
-    scheduler.start()
-except Exception as e:
-    logging.error(f"Failed to start scheduler: {str(e)}")
 
-@app.on_event("shutdown")
-def shutdown_event():
-    if scheduler.running:
-        scheduler.shutdown()
+@app.get("/image/{date}/{name}")
+def get_image(date: str, name: str):
+    """Redirects to a one-hour signed link for a stored article image (bucket stays private)."""
+    url = storage.signed_url(f"news/{date}/{name}")
+    if not url:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return RedirectResponse(url, status_code=307)
+
+
+@app.get("/health")
+def health() -> dict:
+    return {
+        "status": "ok",
+        "chat_and_reports": llm.available,
+        "model": llm.models[0],
+        "news_archive": news_pipeline is not None,
+        "image_reading": bool(news_pipeline) and vision.available(),
+        "image_storage": storage.available(),
+        "in_process_scheduler": bool(news_pipeline and ENABLE_SCHEDULER),
+        "keys": {
+            "GROQ_API_KEY": bool(GROQ_API_KEY),
+            "QDRANT_URL": bool(QDRANT_URL),
+            "QDRANT_API_KEY": bool(QDRANT_API_KEY),
+            "NEWS_API_KEY": bool(NEWS_API_KEY),
+            "EODHD_API_KEY": bool(EODHD_API_KEY),
+            "OPENAI_API_KEY": vision.available(),
+            "S3_BUCKET": storage.available(),
+        },
+    }
+
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)
-
-

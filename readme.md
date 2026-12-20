@@ -1,164 +1,96 @@
-# **📊 Personalized Stock Market Summary Platform**
+# StockSense
 
-🚀 **An AI-driven platform that delivers personalized stock market insights, real-time financial data, and chatbot assistance.**
+An AI assistant for the Indian stock market: live index dashboard, market chat, an AI-written
+daily market report, and watchlist alerts.
 
-![Tech Stack](https://img.shields.io/badge/Backend-FastAPI-blue?style=for-the-badge&logo=fastapi) ![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20TypeScript-61DAFB?style=for-the-badge&logo=react) ![AI](https://img.shields.io/badge/AI-LLaMA--3.3--70B-red?style=for-the-badge) ![Database](https://img.shields.io/badge/Vector%20DB-Qdrant-purple?style=for-the-badge) ![Programming Language](https://img.shields.io/badge/Language-Python-green?style=for-the-badge&logo=python)
+| Part | Folder | Stack |
+|---|---|---|
+| Backend API | `Stock_Sense/msg_rag/` | FastAPI, Groq LLM, Qdrant, fastembed, Yahoo Finance |
+| Dashboard | `marketmosaic-dashboard/` | React, TypeScript, Vite, Tailwind, shadcn/ui |
 
----
+## Features
 
-## **🌟 Features**
+- **Dashboard** - NIFTY 50, BANK NIFTY and SENSEX levels with 30-day charts.
+- **Chat** - stock / index / crypto / commodity prices with charts, company news, market news,
+  GDP by country, and general finance questions.
+- **Daily report** - an AI-written market summary built from the day's news and verified index data.
+- **Alerts** - notable moves (1%+) across a watchlist of indices, large caps, gold, crude and USD/INR.
+- **Daily news job** - collects, scrapes, embeds and stores the day's news in Qdrant.
 
-👉 **Daily Personalized Summaries** – AI-generated stock market insights tailored to user preferences.  
-👉 **Real-Time Market Chatbot** – Ask questions about stocks, trends, and financial events.  
-👉 **Stock Price & Commodity Tracking** – Fetch latest stock prices, commodity data, GDP, and crypto exchange rates.  
-👉 **Important Market Alerts** – Get notified about critical financial updates.
+## Keys
 
----
+Put these in `Stock_Sense/msg_rag/.env` (copy `.env.example`).
 
-## **📂 Tech Stack**
+| Variable | Needed for | Get it from |
+|---|---|---|
+| `GROQ_API_KEY` | Chat and daily report (required) | https://console.groq.com/keys |
+| `QDRANT_URL`, `QDRANT_API_KEY` | Daily news archive (optional) | https://cloud.qdrant.io |
+| `NEWS_API_KEY` | Google News search for the archive (optional, falls back to Yahoo headlines) | https://serper.dev |
+| `EODHD_API_KEY` | Company news (optional, falls back to Yahoo) | https://eodhd.com |
 
-### **Frontend:**
+Prices, charts, alerts and GDP need no key (Yahoo Finance and the World Bank API). Without the
+news-archive keys, reports are written from live headlines instead.
 
-👉 **React.js + TypeScript** – For building an interactive UI  
-👉 **Tailwind CSS** – Modern, responsive styling
+## Run locally
 
-### **Backend:**
-
-👉 **FastAPI** – High-performance API development
-
-### **AI & Data Processing:**
-
-👉 **LLaMA-3.3-70B (Groq API)** – AI-powered summarization & chatbot  
-👉 **SentenceTransformer** – Converts news articles into vector embeddings  
-👉 **Qdrant (Vector DB)** – Stores news embeddings for fast retrieval  
-👉 **Alpha Vantage & EODHD APIs** – Fetches real-time stock, commodity, and economic data
-
----
-
-## **🌟 Installation & Setup**
-
-### **🛠 Backend (FastAPI) Setup**
+Backend (http://localhost:8000):
 
 ```bash
-# Clone the repository
-git clone [https://github.com/yourusername/personalized-stock-summary.git](https://github.com/NikhilDendeti/Stock_Sense.git)
-
-# Navigate to backend directory
-cd backend
-
-# Create a virtual environment (optional but recommended)
-python -m venv venv
-source venv/bin/activate  # macOS/Linux
-venv\Scripts\activate  # Windows
-
-# Install dependencies
+cd Stock_Sense
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-
-# Set up environment variables (create .env file)
-cp .env.example .env
-
-# Run FastAPI server
-uvicorn main:app --reload
+cd msg_rag
+uvicorn apis:app --port 8000
 ```
 
-The backend will run at: **`http://127.0.0.1:8000`**
-
----
-
-### **🖥️ Frontend (React + TypeScript) Setup**
+Dashboard (http://localhost:8080):
 
 ```bash
-# Navigate to frontend directory
-cd frontend
-
-# Install dependencies
+cd marketmosaic-dashboard
 npm install
-
-# Start the frontend
 npm run dev
 ```
 
-The frontend will be available at: **`http://localhost:3000`**
+The dashboard talks to port 8000 on the same host by default. Set `VITE_API_URL` to point it elsewhere.
 
----
+## API
 
-## **🔧 Environment Variables (.env file)**
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Which features and keys are configured |
+| `GET /market-data` | Index snapshot and 30-day series |
+| `GET /alerts` | Watchlist moves and top headlines |
+| `POST /query` `{"query": "..."}` | Chat |
+| `GET /daily-report[?refresh=true]` | Daily market report |
+| `POST /storing_articles` | Collect today's news into Qdrant now |
 
-Create a **`.env`** file in the `backend` folder with the following:
+## Deploy on Railway
 
-```ini
-# Groq API Key
-GROQ_API_KEY=your_groq_api_key
+Live: https://frontend-production-927d8ed1.up.railway.app (API: https://backend-production-eec14213.up.railway.app)
 
-# Alpha Vantage API Key
-ALPHA_VANTAGE_API_KEY=your_alpha_vantage_api_key
+Three services in one Railway project, each built from its `Dockerfile`:
 
-# EODHD API Key
-EODHD_API_KEY=your_eodhd_api_key
+| Service | Deployed from | Settings |
+|---|---|---|
+| `backend` | `Stock_Sense` | Healthcheck `/health`. Variables: the keys above, `ENABLE_SCHEDULER=false` |
+| `news-job` | `Stock_Sense` | Start command `python jobs.py`, cron `35 3,10 * * *` UTC (09:05 and 16:05 IST). Variables: the same keys, `BACKEND_URL` |
+| `frontend` | `marketmosaic-dashboard` | Variable `VITE_API_URL` = the backend's public URL (baked in at build time) |
 
-# Qdrant Config
-QDRANT_API_KEY=your_qdrant_api_key
-QDRANT_URL=https://your-qdrant-instance.com
-
-# JWT Secret Key
-JWT_SECRET=your_secret_key
-```
-
----
-
-## **📈 API Endpoints (Backend)**
-
-### **Stock Market Summaries**
-
-👉 `GET /summary/daily` – Fetch personalized daily stock summary  
-👉 `GET /summary/history` – Retrieve past summaries
-
-### **Stock & Financial Data**
-
-👉 `GET /stock/{symbol}` – Get real-time stock price  
-👉 `GET /commodities/{commodity}` – Fetch commodity data  
-👉 `GET /crypto/{from_currency}/{to_currency}` – Get crypto exchange rates
-
-### **AI Chatbot**
-
-👉 `POST /chat/query` – Ask market-related questions
-
----
-
-## **🎉 Future Enhancements**
-
-👉 **Real-time Market Dashboard** – Live stock tracking 📊  
-👉 **Portfolio Tracking** – Manage personal investments 💰  
-👉 **Stock Price Prediction** – AI-driven forecasts 🔮  
-👉 **Multi-Language Support** – Expand accessibility 🌐
-
----
-
-## **Application Doc**
-
-👉 [bit.ly/42Rg8Lf](https://bit.ly/42Rg8Lf)
-
-## **💪 Contributing**
-
-💡 **Want to contribute?** Fork the repository and submit a PR!
+`news-job` stores the day's news in Qdrant, then asks the backend to rebuild the daily report.
+Redeploy after code changes:
 
 ```bash
-# Clone the forked repository
-git clone https://github.com/yourusername/personalized-stock-summary.git
-
-# Create a new branch
-git checkout -b feature-new-enhancement
-
-# Make changes and commit
-git commit -m "Added a new feature"
-
-# Push changes
-git push origin feature-new-enhancement
-
-'''
-
-
-# Submit a Pull Request!
+railway up Stock_Sense --path-as-root --service backend
+railway up Stock_Sense --path-as-root --service news-job
+railway up marketmosaic-dashboard --path-as-root --service frontend
 ```
 
----
+Running the backend without `ENABLE_SCHEDULER=false` (e.g. locally) collects news in-process at
+the `NEWS_CRON_HOURS` hours (IST) instead.
+
+## Notes
+
+- `Stock_Sense/manage.py` and `Stock_Sense/Stock_Sense_Backend/` are an unused Django scaffold; the API is FastAPI.
+- `Stock_Sense/msg_rag/reports.py` is a standalone company-fundamentals script, not part of the API.
+- Nothing here is investment advice.

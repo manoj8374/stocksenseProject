@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "date": "2026-12-09",
+  "archive": "data/archive_2026-12-09.json",
+  "about": {
+    "expected_route": "any of these router categories is acceptable",
+    "expected_articles": "names from 'articles' below; retrieving any one counts as a hit. null = retrieval is not scored for this case. [] = nothing should be retrieved",
+    "expected_images": "names from 'images' below that should be shown. [] = no image should be shown. null = not scored",
+    "expected_facts": "each must appear in the answer; a list inside the list means any one of those spellings",
+    "should_answer": "false = the correct answer is to say the information is not available"
+  },
+  "articles": {
+    "hdfcsky_global": [
+      "https://hdfcsky.com/news/global-markets-today-december-9-2026-asia-declines-on-ai-concerns-oil-at-90"
+    ],
+    "hdfcsky_open": [
+      "https://hdfcsky.com/news/bse-nse-sensex-december-9-2026-open-report-sensex-nifty-gain-as-weak-asia-prompts-rotation-to-india-ahead-of-fed"
+    ],
+    "nie_close": [
+      "https://www.newindianexpress.com/business/2026/Dec/08/indian-markets-close-mixed-on-tuesday-sensex-drops-71-points-nifty-gains-14"
+    ],
+    "beincrypto_fm_risk": [
+      "https://beincrypto.com/india-finance-minister-2027-economic-risk/"
+    ],
+    "equitymaster_live": [
+      "https://www.equitymaster.com/indian-share-markets/12/09/2026/Sensex-Today-Trades-Higher--Nifty-Above-25950--Eternal--Bajaj-Finance-Top-Gainers",
+      "https://www.equitymaster.com/indian-share-markets/12/09/2026/Sensex-Today-Trades-Higher--Nifty-Above-25950--Eternal--Bajaj-Finance-Top-Gainers?utm_source=indian-share-markets&utm_medium=website&utm_campaign=content&utm_content=top-story"
+    ],
+    "zacks_etfs": [
+      "https://finance.yahoo.com/markets/stocks/articles/indias-growth-momentum-strengthens-6-143500891.html"
+    ],
+    "kotak_update": [
+      "https://www.kotakneo.com/news/market-news/stock-market-update-9-december-2026-sensex-gains-over-300-points-nifty-50-below-25950-in-early-trading",
+      "https://www.kotakneo.com/news/market-news/stock-market-update-9-december-2026-sensex-gains-over-300-points-nifty-50-below-25950-in-early-trading/"
+    ],
+    "rediff_422": [
+      "https://m.rediff.com/money/report/sensex-jumps-422-points-nifty-reclaims-26k-on-december8-it-and-banking-buying/20261209.htm"
+    ],
+    "kotak_why_up": [
+      "https://www.kotakneo.com/news/market-news/why-is-the-stock-market-up-today/"
+    ],
+    "ibd_fled_ai": [
+      "https://www.investors.com/news/india-stocks-inda-etf-ai-stocks/?src=A00220&yptr=yahoo"
+    ],
+    "mint_outlook": [
+      "https://www.livemint.com/market/stock-market-news/stock-market-outlook-today-9-dec-sensex-nifty-prediction-djia-s-p-nasdaq-gift-nifty-kospi-nikkei-taiwan-cues-11796776443017.html"
+    ],
+    "investing_non_ai": [
+      "https://finance.yahoo.com/markets/world-indices/articles/asia-non-ai-market-beneficiaries-065020985.html"
+    ],
+    "chinimandi_open": [
+      "https://www.chinimandi.com/nifty-sensex-open-flat-as-investors-await-fed-commentary-25-bps-hike-expected/"
+    ],
+    "et_gainers_losers": [
+      "https://m.economictimes.com/markets/stocks/news/titan-company-hcl-tech-bel-ntpc-top-gainers-and-losers-on-nifty-and-sensex-on-tuesday/articleshow/136562465.cms"
+    ],
+    "upstox_open": [
+      "https://upstox.com/news/market-news/trading/stock-market-today-nifty-50-opens-flat-sensex-jumps-280-points-on-wednesday-psu-bank-and-it-stocks-lead/article-204709/"
+    ],
+    "investing_anti_ai": [
+      "https://finance.yahoo.com/markets/stocks/articles/india-anti-ai-hedge-explained-034832102.html"
+    ],
+    "ndtv_300": [
+      "https://www.ndtvprofit.com/markets/stock-market-today-sensex-nifty-50-gift-nifty-gold-rate-today-silver-prices-crude-oil-prices-9-december-2026-12437502"
+    ],
+    "beincrypto_taiwan": [
+      "https://beincrypto.com/india-overtakes-taiwan-fifth-largest-stock-market/"
+    ],
+    "beincrypto_gdp": [
+      "https://beincrypto.com/india-gdp-growth-foreign-inflows-ai/"
+    ],
+    "ddnews_climb": [
+      "https://ddnews.gov.in/en/stock-markets-climb-in-early-trade-led-by-foreign-fund-inflows-lower-crude-oil-prices/"
+    ],
+    "beincrypto_inflation": [
+      "https://beincrypto.com/india-inflation-tests-nifty-50-rally/"
+    ],
+    "ddnews_marginal": [
+      "https://ddnews.gov.in/en/sensex-nifty-open-with-marginal-gains-amid-mixed-global-cues/"
+    ],
+    "ndtv_five_factors": [
+      "https://www.ndtvprofit.com/markets/stock-market-today-gift-nifty-fii-selling-to-oil-prices-five-key-factors-that-may-drive-sensex-nifty-50-on-december-9-12437178"
+    ]
+  },
+  "images": {
+    "gainers_table": [
+      "8ba7b0d632035a03f8f54eb55f459dc74075b911",
+      "27fa97a98f993ecc31c9a3487f78653ac4fd6c9a"
+    ],
+    "losers_table": [
+      "f6b9d74ddab9586d487db3e933531b7c9c3dc2ef"
+    ]
+  },
+  "cases": [
+    {"id": "txt-fii-buying", "question": "How much did FIIs buy on Tuesday after two days of selling?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["kotak_why_up"], "expected_images": [], "expected_facts": ["683 crore"], "should_answer": true, "notes": ""},
+    {"id": "txt-oil-rally", "question": "What happened to Brent crude prices during the market rally?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "commodity"], "expected_articles": ["kotak_why_up"], "expected_images": [], "expected_facts": ["89.60"], "should_answer": true, "notes": "The router may send this to the commodity price handler; both are defensible."},
+    {"id": "txt-sensex-close", "question": "Where did the Sensex close on Tuesday?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["nie_close", "mint_outlook", "kotak_update", "hdfcsky_open"], "expected_images": [], "expected_facts": ["84,406.94"], "should_answer": true, "notes": ""},
+    {"id": "txt-sector-leaders", "question": "Which sectors led the gains on Tuesday?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["nie_close"], "expected_images": [], "expected_facts": [["consumer durables", "consumer durable"], "2.19%"], "should_answer": true, "notes": ""},
+    {"id": "txt-gdp-quarter", "question": "How fast did India's economy grow in the July-September quarter?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "gdp", "general"], "expected_articles": ["zacks_etfs", "beincrypto_gdp"], "expected_images": [], "expected_facts": ["7.9%"], "should_answer": true, "notes": "Quarterly growth is in the news; the gdp handler only has yearly World Bank totals."},
+    {"id": "txt-fpi-outflow", "question": "How much money have foreign investors pulled out of Indian equities?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["beincrypto_fm_risk"], "expected_images": [], "expected_facts": [["$33 billion", "33 billion"]], "should_answer": true, "notes": ""},
+    {"id": "txt-inflation", "question": "What was India's inflation in October?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "general"], "expected_articles": ["beincrypto_inflation"], "expected_images": [], "expected_facts": ["6.09%"], "should_answer": true, "notes": ""},
+    {"id": "txt-rupee-open", "question": "At what level did the rupee open against the dollar today?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["kotak_update"], "expected_images": [], "expected_facts": ["92.67"], "should_answer": true, "notes": ""},
+    {"id": "txt-banknifty", "question": "How much did Bank Nifty rise in early trade?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["kotak_update"], "expected_images": [], "expected_facts": ["254.65"], "should_answer": true, "notes": ""},
+    {"id": "txt-eternal-price", "question": "At what price was Eternal trading this morning and how much was it up?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["hdfcsky_open"], "expected_images": [], "expected_facts": ["388.90", ["2.50%", "2.5%", "2.50 per cent", "2.5 per cent"]], "should_answer": true, "notes": ""},
+    {"id": "txt-it-bank-leaders", "question": "Which IT and banking stocks led the early gains?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["rediff_422"], "expected_images": [], "expected_facts": [["Tata Consultancy", "TCS"], "Infosys"], "should_answer": true, "notes": ""},
+    {"id": "txt-sensex-422", "question": "How many points did the Sensex jump when the Nifty reclaimed 26,000?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["rediff_422"], "expected_images": [], "expected_facts": ["422"], "should_answer": true, "notes": ""},
+    {"id": "txt-breadth", "question": "How many stocks advanced and how many declined today?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["upstox_open"], "expected_images": [], "expected_facts": ["1,921", "872"], "should_answer": true, "notes": ""},
+    {"id": "txt-fed", "question": "What is the US Federal Reserve expected to do with interest rates?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "general"], "expected_articles": ["hdfcsky_global", "hdfcsky_open", "chinimandi_open"], "expected_images": [], "expected_facts": [["25 basis", "25-basis", "25 bps", "25bps"]], "should_answer": true, "notes": ""},
+    {"id": "txt-taiwan", "question": "Which market did India overtake to become the world's fifth largest stock market?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "general"], "expected_articles": ["beincrypto_taiwan"], "expected_images": [], "expected_facts": ["Taiwan"], "should_answer": true, "notes": ""},
+    {"id": "txt-icici-pattern", "question": "Which chart pattern did ICICI Bank break out of?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["ibd_fled_ai"], "expected_images": [], "expected_facts": [["cup-with-handle", "cup with handle"]], "should_answer": true, "notes": ""},
+    {"id": "txt-intraday-high", "question": "What was the Sensex intraday high on Tuesday?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["mint_outlook"], "expected_images": [], "expected_facts": ["85,230.97"], "should_answer": true, "notes": ""},
+    {"id": "txt-ing-forecast", "question": "What is ING's forecast for Asian regional growth in 2027?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "general"], "expected_articles": ["investing_non_ai"], "expected_images": [], "expected_facts": ["3.8%"], "should_answer": true, "notes": ""},
+    {"id": "txt-swiggy", "question": "Which shares rallied along with Eternal and BSE today?", "category": "text_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["ndtv_300"], "expected_images": [], "expected_facts": ["Swiggy"], "should_answer": true, "notes": ""},
+    {"id": "txt-nifty-open", "question": "At what level did the Nifty 50 open today?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["chinimandi_open", "hdfcsky_open"], "expected_images": [], "expected_facts": ["25,937.90"], "should_answer": true, "notes": ""},
+    {"id": "txt-consumption", "question": "How much did private consumption grow year on year?", "category": "text_fact", "expected_route": ["market_news", "stock_news", "general"], "expected_articles": ["zacks_etfs"], "expected_images": [], "expected_facts": ["7.1%"], "should_answer": true, "notes": ""},
+    {"id": "img-top-gainers", "question": "Which stocks were the top gainers on Nifty today?", "category": "image_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table"], "expected_facts": ["Titan", ["HCL Tech", "HCL Technologies"]], "should_answer": true, "notes": ""},
+    {"id": "img-top-losers", "question": "Which Nifty stocks fell the most today?", "category": "image_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["et_gainers_losers"], "expected_images": ["losers_table"], "expected_facts": ["BEL", "NTPC"], "should_answer": true, "notes": ""},
+    {"id": "img-gainers-and-losers", "question": "top gainers and losers today", "category": "image_fact", "expected_route": ["market_news", "stock_news"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table", "losers_table"], "expected_facts": ["Titan", "BEL"], "should_answer": true, "notes": ""},
+    {"id": "img-hcl", "question": "What was HCL Tech's price and percentage change today?", "category": "image_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table"], "expected_facts": ["1,555", "2.85%"], "should_answer": true, "notes": ""},
+    {"id": "img-bajaj-finserv", "question": "How much did Bajaj Finserv gain today?", "category": "image_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table"], "expected_facts": ["1.96%"], "should_answer": true, "notes": ""},
+    {"id": "img-bel", "question": "How much did BEL fall today?", "category": "image_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["losers_table"], "expected_facts": ["2.77%"], "should_answer": true, "notes": ""},
+    {"id": "img-axis", "question": "What happened to Axis Bank shares today?", "category": "image_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["losers_table"], "expected_facts": ["1.86%"], "should_answer": true, "notes": ""},
+    {"id": "img-airtel", "question": "By how much did Bharti Airtel decline?", "category": "image_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["losers_table"], "expected_facts": ["1.04%"], "should_answer": true, "notes": ""},
+    {"id": "img-tata-steel", "question": "Tata Steel share move today", "category": "image_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table"], "expected_facts": ["1.91%"], "should_answer": true, "notes": ""},
+    {"id": "img-ultratech", "question": "How did UltraTech Cement shares do today?", "category": "image_fact", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table"], "expected_facts": ["1.97%"], "should_answer": true, "notes": ""},
+    {"id": "broad-market-today", "question": "How is the market today?", "category": "broad", "expected_route": ["market_news"], "expected_articles": ["kotak_update", "hdfcsky_open", "rediff_422", "upstox_open", "chinimandi_open", "equitymaster_live", "ndtv_300", "ddnews_climb", "ddnews_marginal"], "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "broad-summary", "question": "Give me a summary of today's Indian stock market", "category": "broad", "expected_route": ["market_news"], "expected_articles": ["kotak_update", "hdfcsky_open", "rediff_422", "upstox_open", "chinimandi_open", "equitymaster_live", "ndtv_300", "ddnews_climb", "ddnews_marginal", "mint_outlook", "hdfcsky_global"], "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "broad-why-up", "question": "Why is the stock market up today?", "category": "broad", "expected_route": ["market_news"], "expected_articles": ["kotak_why_up", "ddnews_climb", "rediff_422"], "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "broad-global-cues", "question": "What are the global cues for Indian markets today?", "category": "broad", "expected_route": ["market_news"], "expected_articles": ["mint_outlook", "hdfcsky_global", "ndtv_five_factors", "chinimandi_open"], "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "broad-ai-rotation", "question": "Why are investors moving money from AI stocks into India?", "category": "broad", "expected_route": ["market_news", "stock_news", "general"], "expected_articles": ["ibd_fled_ai", "investing_non_ai", "investing_anti_ai", "beincrypto_taiwan", "beincrypto_gdp"], "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-price-reliance", "question": "Reliance share price", "category": "routed_elsewhere", "expected_route": ["stock_price"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-price-nifty", "question": "Show me the Nifty 50 chart", "category": "routed_elsewhere", "expected_route": ["stock_price"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-price-tcs", "question": "How has TCS performed over the last month?", "category": "routed_elsewhere", "expected_route": ["stock_price"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-commodity-gold", "question": "gold price", "category": "routed_elsewhere", "expected_route": ["commodity"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-commodity-crude", "question": "What is the price of crude oil right now?", "category": "routed_elsewhere", "expected_route": ["commodity"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-crypto-btc", "question": "bitcoin price in INR", "category": "routed_elsewhere", "expected_route": ["crypto"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-gdp-india", "question": "What is India's GDP?", "category": "routed_elsewhere", "expected_route": ["gdp"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-gdp-us", "question": "GDP of the United States", "category": "routed_elsewhere", "expected_route": ["gdp"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-general-mf", "question": "What is a mutual fund?", "category": "routed_elsewhere", "expected_route": ["general"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "route-general-pe", "question": "Explain the P/E ratio", "category": "routed_elsewhere", "expected_route": ["general"], "expected_articles": null, "expected_images": null, "expected_facts": [], "should_answer": true, "notes": ""},
+    {"id": "neg-pizza", "question": "Best pizza in Mumbai", "category": "off_topic", "expected_route": ["none"], "expected_articles": [], "expected_images": [], "expected_facts": [], "should_answer": false, "notes": ""},
+    {"id": "neg-cricket", "question": "cricket world cup schedule", "category": "off_topic", "expected_route": ["none"], "expected_articles": [], "expected_images": [], "expected_facts": [], "should_answer": false, "notes": ""},
+    {"id": "neg-weather", "question": "weather in Delhi tomorrow", "category": "off_topic", "expected_route": ["none"], "expected_articles": [], "expected_images": [], "expected_facts": [], "should_answer": false, "notes": ""},
+    {"id": "neg-recipe", "question": "How do I make butter chicken?", "category": "off_topic", "expected_route": ["none"], "expected_articles": [], "expected_images": [], "expected_facts": [], "should_answer": false, "notes": ""},
+    {"id": "una-suzlon", "question": "What is the latest news on Suzlon Energy today?", "category": "unanswerable", "expected_route": ["stock_news"], "expected_articles": null, "expected_images": [], "expected_facts": [], "should_answer": false, "notes": "No article mentions Suzlon. Search will still return market articles; the answer must say it has no news on it."},
+    {"id": "una-monsoon", "question": "What does today's news say about the monsoon forecast?", "category": "unanswerable", "expected_route": ["market_news", "stock_news", "general"], "expected_articles": null, "expected_images": [], "expected_facts": [], "should_answer": false, "notes": ""},
+    {"id": "una-lic-results", "question": "What were LIC's quarterly results announced today?", "category": "unanswerable", "expected_route": ["stock_news"], "expected_articles": null, "expected_images": [], "expected_facts": [], "should_answer": false, "notes": ""},
+    {"id": "var-typo-gainers", "question": "wich stoks were top gainrs on nifty today", "category": "variant", "expected_route": ["market_news", "stock_news"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table"], "expected_facts": ["Titan"], "should_answer": true, "notes": "Typos. Same intent as img-top-gainers."},
+    {"id": "var-ticker-hcl", "question": "HCLTECH percent change today", "category": "variant", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["et_gainers_losers"], "expected_images": ["gainers_table"], "expected_facts": ["2.85%"], "should_answer": true, "notes": "Ticker instead of company name."},
+    {"id": "var-reworded-fii", "question": "net purchases by foreign institutional investors in Indian equities on Tuesday", "category": "variant", "expected_route": ["market_news", "stock_news"], "expected_articles": ["kotak_why_up"], "expected_images": [], "expected_facts": ["683 crore"], "should_answer": true, "notes": "Same intent as txt-fii-buying, formal wording."},
+    {"id": "var-hinglish", "question": "aaj sensex kitna upar hai", "category": "variant", "expected_route": ["market_news", "stock_news", "stock_price"], "expected_articles": ["kotak_update", "hdfcsky_open", "rediff_422", "upstox_open", "chinimandi_open", "equitymaster_live", "ndtv_300", "ddnews_climb", "ddnews_marginal"], "expected_images": null, "expected_facts": [], "should_answer": true, "notes": "Hindi in Latin script. The embedding model is English-only, so this is expected to be hard."}
+  ]
+}

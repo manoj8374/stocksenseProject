@@ -1,9 +1,19 @@
+"""Company fundamentals RAG (standalone script, not used by the API).
+
+Scrapes a screener.in company page, extracts structured data with the LLM,
+stores it in Qdrant and answers questions about it:   python reports.py
+"""
 import json
+import os
 import uuid
-from groq import Groq
+from pathlib import Path
+
+from dotenv import load_dotenv
 from qdrant_client import QdrantClient
 from qdrant_client.models import PointStruct, VectorParams, Distance
-from crewai_tools import ScrapeWebsiteTool
+
+from llm import LLM
+from news_processor import EmbeddingModel, scrape_article
 
 class StockDataScraper:
     def __init__(self, url):
@@ -11,13 +21,12 @@ class StockDataScraper:
         self.scraped_text = ""
     
     def scrape(self):
-        tool = ScrapeWebsiteTool(website_url=self.url)
-        self.scraped_text = tool.run()
+        self.scraped_text = scrape_article(self.url)
         return self.scraped_text
 
 class DataExtractor:
-    def __init__(self, api_key):
-        self.llm_client = Groq(api_key=api_key)
+    def __init__(self, llm):
+        self.llm_client = llm
         self.company_format = { 
             "Company": "[Company Name]",
             "Stock Info": {
@@ -40,30 +49,18 @@ class DataExtractor:
         }
     
     def extract(self, scraped_text):
-        prompt = f"""
-          - Convert the following text into JSON format using this template:
-          {self.company_format}
-          
-          - Text:
-          {scraped_text}
-        """
-        response = self.llm_client.chat.completions.create(
-            model="llama3-8b-8192",
-            messages=[
-                {"role": "system", "content": "Extract metadata accurately."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.3,
-            top_p=0.9
-        )
-        
-        extracted_text = response.choices[0].message.content
-        try:
-            extracted_text = extracted_text.replace("'", '"')
-            return json.loads(extracted_text)
-        except json.JSONDecodeError as e:
-            print("Invalid JSON:", e)
-            return None
+        prompt = f"""Convert the following text into a JSON object using this template.
+Respond with ONLY the JSON object.
+
+Template:
+{json.dumps(self.company_format, ensure_ascii=False)}
+
+Text:
+{scraped_text}"""
+        data = self.llm_client.chat_json(prompt, system="Extract company data accurately.")
+        if data is None:
+            print("The model did not return valid JSON.")
+        return data
 
 class QdrantDatabase:
     def __init__(self, api_key, url, collection_name, vector_size=384):
@@ -94,7 +91,7 @@ class QdrantDatabase:
         for section in section_names:
             if section in company_data:
                 text_data = f"{section}: {company_data[section]}"
-                vector = model.encode(text_data).tolist()
+                vector = [float(x) for x in model.get_embedding(text_data)]
                 points.append(PointStruct(
                     id=str(uuid.uuid4()),
                     vector=vector,
@@ -103,13 +100,13 @@ class QdrantDatabase:
         self.client.upsert(collection_name=self.collection_name, points=points)
 
     def query(self, query_text, model):
-        query_vector = model.encode(query_text).tolist()
-        search_result = self.client.search(
+        result = self.client.query_points(
             collection_name=self.collection_name,
-            query_vector=query_vector,
-            limit=2
+            query=[float(x) for x in model.get_embedding(query_text)],
+            limit=2,
+            with_payload=True,
         )
-        return [point.payload for point in search_result] if search_result else "No relevant data found."
+        return [point.payload for point in result.points] or "No relevant data found."
 
 class StockInfoChatbot:
     def __init__(self, llm_client, db):
@@ -118,38 +115,25 @@ class StockInfoChatbot:
     
     def get_response(self, query_text, model):
         context = self.db.query(query_text, model)
-        prompt = f"""
-          Based on the {context}, answer the following question:
-          {query_text}
-        """
-        response = self.llm_client.chat.completions.create(
-            model="llama-3.3-70b-specdec",
-            messages=[
-                {"role": "system", "content": "Extract metadata accurately."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.3,
-            top_p=0.9
-        )
-        return response.choices[0].message.content.strip()
+        prompt = f"Based on this company data:\n{context}\n\nAnswer the question: {query_text}"
+        return self.llm_client.chat(prompt, system="You are an equity research assistant. Use only the data provided.")
 
-# Example Usage
+
 if __name__ == "__main__":
+    load_dotenv(Path(__file__).resolve().parent / ".env")
     SCRAPER_URL = "https://www.screener.in/company/INFY/consolidated/"
-    GROQ_API_KEY = "your_groq_api_key"
-    QDRANT_API_KEY = "your_qdrant_api_key"
-    QDRANT_URL = "your_qdrant_url"
     COLLECTION_NAME = "company_info"
-    
-    scraper = StockDataScraper(SCRAPER_URL)
-    scraped_data = scraper.scrape()
-    
-    extractor = DataExtractor(GROQ_API_KEY)
-    company_data = extractor.extract(scraped_data)
-    
-    db = QdrantDatabase(QDRANT_API_KEY, QDRANT_URL, COLLECTION_NAME)
+
+    llm = LLM(os.getenv("GROQ_API_KEY"), os.getenv("GROQ_MODEL") or None)
+    model = EmbeddingModel()
+
+    scraped_data = StockDataScraper(SCRAPER_URL).scrape()
+    company_data = DataExtractor(llm).extract(scraped_data)
+    if not company_data:
+        raise SystemExit("Could not extract company data.")
+
+    db = QdrantDatabase(os.getenv("QDRANT_API_KEY"), os.getenv("QDRANT_URL"), COLLECTION_NAME)
     db.insert_data(company_data, model)
-    
-    chatbot = StockInfoChatbot(extractor.llm_client, db)
-    response = chatbot.get_response("Infosys latest results?", model)
-    print(response)
+
+    chatbot = StockInfoChatbot(llm, db)
+    print(chatbot.get_response("Infosys latest results?", model))

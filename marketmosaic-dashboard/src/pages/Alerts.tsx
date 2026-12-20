@@ -1,62 +1,124 @@
+import { useQuery } from "@tanstack/react-query";
+import { Loader, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Card } from "@/components/ui/card";
-import { Bell, TrendingUp, TrendingDown, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { api, formatPct, type Source } from "@/lib/api";
+
+interface Alert {
+  symbol: string;
+  name: string;
+  price: number;
+  change: number;
+  change_pct: number;
+  severity: "high" | "medium" | "info";
+  as_of: string;
+  message: string;
+}
+
+interface AlertsResponse {
+  alerts: Alert[];
+  headlines: Source[];
+}
 
 const Alerts = () => {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["alerts"],
+    queryFn: () => api<AlertsResponse>("/alerts"),
+    refetchInterval: 5 * 60 * 1000,
+  });
+
+  const notable = data?.alerts.filter((a) => a.severity !== "info") ?? [];
+  const quiet = data?.alerts.filter((a) => a.severity === "info") ?? [];
+
+  const row = (alert: Alert) => {
+    const up = alert.change_pct > 0;
+    const flat = alert.change_pct === 0;
+    const Icon = flat ? Minus : up ? TrendingUp : TrendingDown;
+    const tone = flat
+      ? "bg-muted text-muted-foreground"
+      : up
+        ? "bg-green-100 text-green-600 dark:bg-green-900 dark:text-green-300"
+        : "bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-300";
+    return (
+      <Card key={alert.symbol} className="p-4">
+        <div className="flex items-center gap-4">
+          <div className={`p-3 rounded-full ${tone}`}>
+            <Icon className="h-5 w-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-semibold">{alert.name}</h3>
+              <Badge
+                variant={flat ? "secondary" : up ? "default" : "destructive"}
+                className={up ? "bg-green-500 hover:bg-green-500" : ""}
+              >
+                {formatPct(alert.change_pct)}
+              </Badge>
+              {alert.severity === "high" && <Badge variant="outline">Big move</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground">{alert.message}</p>
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
   return (
     <Layout>
       <div className="space-y-6">
         <h2 className="text-3xl font-bold">Alerts</h2>
-        <div className="grid gap-4">
-          <Card className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-red-100 dark:bg-red-900 p-3 rounded-full">
-                <TrendingDown className="h-6 w-6 text-red-600 dark:text-red-300" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold">Price Alert: TSLA</h3>
-                  <Badge variant="destructive">-5.2%</Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">Tesla stock has dropped below your alert threshold of $180</p>
-              </div>
-              <p className="text-sm text-muted-foreground">2 min ago</p>
-            </div>
-          </Card>
 
-          <Card className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-green-100 dark:bg-green-900 p-3 rounded-full">
-                <TrendingUp className="h-6 w-6 text-green-600 dark:text-green-300" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold">Price Alert: AAPL</h3>
-                  <Badge variant="default" className="bg-green-500">+3.1%</Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">Apple stock has exceeded your target price of $190</p>
-              </div>
-              <p className="text-sm text-muted-foreground">1 hour ago</p>
-            </div>
-          </Card>
+        {isLoading && (
+          <div className="flex justify-center py-16">
+            <Loader className="h-6 w-6 animate-spin" />
+          </div>
+        )}
 
-          <Card className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="bg-orange-100 dark:bg-orange-900 p-3 rounded-full">
-                <AlertCircle className="h-6 w-6 text-orange-600 dark:text-orange-300" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold">Market Update</h3>
-                  <Badge variant="secondary">News</Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">Federal Reserve announces unexpected interest rate decision</p>
-              </div>
-              <p className="text-sm text-muted-foreground">3 hours ago</p>
-            </div>
+        {error && (
+          <Card className="p-6 border-destructive">
+            <p className="font-medium">Could not load alerts</p>
+            <p className="text-sm text-muted-foreground">{(error as Error).message}</p>
           </Card>
-        </div>
+        )}
+
+        {data && (
+          <>
+            <section className="space-y-3">
+              <h3 className="text-lg font-semibold">Notable moves (1% or more)</h3>
+              {notable.length ? (
+                <div className="grid gap-3">{notable.map(row)}</div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No moves of 1% or more on the watchlist in the last session.</p>
+              )}
+            </section>
+
+            {data.headlines.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="text-lg font-semibold">Top headlines</h3>
+                <Card className="p-4">
+                  <ul className="space-y-2 text-sm">
+                    {data.headlines.map((h, i) => (
+                      <li key={i}>
+                        <a href={h.link} target="_blank" rel="noopener noreferrer" className="underline">
+                          {h.title}
+                        </a>
+                        {h.source && <span className="text-muted-foreground"> - {h.source}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              </section>
+            )}
+
+            {quiet.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="text-lg font-semibold">Rest of the watchlist</h3>
+                <div className="grid gap-3">{quiet.map(row)}</div>
+              </section>
+            )}
+          </>
+        )}
       </div>
     </Layout>
   );

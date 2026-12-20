@@ -1,12 +1,13 @@
-import { Home, History, Settings, MessageSquare, Bell } from "lucide-react";
+import { Home, FileText, Settings, MessageSquare, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 
-const menuItems = [
+export const menuItems = [
   { icon: Home, label: "Dashboard", path: "/" },
   { icon: MessageSquare, label: "Chat", path: "/chat" },
-  { icon: History, label: "History", path: "/history" },
+  { icon: FileText, label: "Daily Report", path: "/history" },
+  { icon: Bell, label: "Alerts", path: "/alerts" },
   { icon: Settings, label: "Settings", path: "/settings" },
 ];
 
@@ -19,7 +20,7 @@ export function Sidebar() {
       <div className="p-6">
         <h1 className="text-2xl font-bold">StockSense</h1>
       </div>
-      
+
       <nav className="flex-1 p-4">
         <ul className="space-y-2">
           {menuItems.map((item) => {

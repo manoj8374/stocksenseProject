@@ -1,131 +1,107 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { Layout } from "@/components/layout/Layout";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { X, Loader } from "lucide-react";
+import { api, type NewsImage, type Source } from "@/lib/api";
+import NewsImages from "@/components/NewsImages";
 
-interface HistoryItem {
-  id: number;
-  title: string;
+interface DailyReport {
   date: string;
-  type: "AI Generated" | "Custom";
-  summary: string;
-  details: string;
+  report: string;
+  sources: Source[];
+  images?: NewsImage[];
+  based_on: string;
 }
 
-const initialHistoryData: HistoryItem[] = [
-  {
-    id: 1,
-    title: "Today's Market Summary",
-    date: "February 11, 2025",
-    type: "AI Generated",
-    summary: "The market remains bearish, with Sensex crashing 1,000 points, Nifty forming long bear candles, and global cues driving negative sentiment.",
-    details: "The technology sector demonstrated remarkable strength today, primarily driven by semiconductor and AI-focused companies. NVIDIA Corporation (NVDA) led the charge with a 4.1% increase, reaching new all-time highs on expanded AI chip demand. Other notable performers included AMD (+2.8%) and Intel (+1.9%). Cloud computing services also saw significant activity, with Microsoft Azure and Amazon AWS reporting increased AI workload adoption. The NASDAQ Composite closed up 1.2%, outperforming broader market indices."
-  }
-];
-
-const MarketOverview = ({ text }) => {
-  const formattedText = text.replace(/\n/g, "<br>");
-  return <div dangerouslySetInnerHTML={{ __html: formattedText }} />;
-};
-
 const History = () => {
-  const [historyData, setHistoryData] = useState<HistoryItem[]>(initialHistoryData);
-  const [selectedItem, setSelectedItem] = useState<HistoryItem | null>(null);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
 
-  const changeItem = async (item: HistoryItem) => {
-    setLoading(true);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["daily-report"],
+    queryFn: () => api<DailyReport>("/daily-report"),
+    staleTime: 30 * 60 * 1000,
+    retry: false,
+  });
+
+  const regenerate = async () => {
+    setRefreshing(true);
     try {
-      const response = await fetch("http://192.168.1.10:8000/daily-report");
-      const data = await response.json();
-      
-      const updatedItem = {
-        ...item,
-        details: data
-      };
-
-      setHistoryData((prevData) =>
-        prevData.map((historyItem) =>
-          historyItem.id === item.id ? updatedItem : historyItem
-        )
-      );
-
-      setSelectedItem(updatedItem);
-    } catch (e) {
-      console.log(e);
+      const fresh = await api<DailyReport>("/daily-report?refresh=true");
+      queryClient.setQueryData(["daily-report"], fresh);
+    } catch {
+      await queryClient.invalidateQueries({ queryKey: ["daily-report"] });
     }
-    setLoading(false);
+    setRefreshing(false);
   };
+
+  const busy = isLoading || refreshing;
 
   return (
     <Layout>
       <div className="space-y-6">
-        <h2 className="text-3xl font-bold">History</h2>
-        
-        {selectedItem ? (
-          <Card className="p-6 relative">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-4 top-4"
-              onClick={() => setSelectedItem(null)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-            
-            <div className="space-y-4">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-xl font-semibold">{selectedItem.title}</h3>
-                  <p className="text-sm text-muted-foreground">{selectedItem.date}</p>
-                </div>
-                <Badge>{selectedItem.type}</Badge>
-              </div>
-              
-              {loading ? (
-                <div className="flex justify-center items-center py-4">
-                  <Loader className="h-6 w-6 animate-spin" />
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-2">Summary</h4>
-                    <p className="text-sm">{selectedItem.summary}</p>
-                  </div>
-                  
-                  <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-2">Details</h4>
-                    <p className="text-sm whitespace-pre-line"><MarketOverview text={selectedItem.details} /></p>
-                  </div>
-                </div>
-              )}
-            </div>
+        <div className="flex items-center justify-between">
+          <h2 className="text-3xl font-bold">Daily Market Report</h2>
+          <Button variant="outline" onClick={regenerate} disabled={busy}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${busy ? "animate-spin" : ""}`} />
+            Regenerate
+          </Button>
+        </div>
+
+        {busy && !data && (
+          <Card className="p-10 flex flex-col items-center gap-3">
+            <Loader className="h-6 w-6 animate-spin" />
+            <p className="text-sm text-muted-foreground">Reading today's news and writing the report...</p>
           </Card>
-        ) : (
-          <div className="grid gap-4">
-            {historyData.map((item) => (
-              <Card 
-                key={item.id} 
-                className="p-6 hover:bg-accent/50 cursor-pointer transition-colors"
-                onClick={() => changeItem(item)}
-              >
-                <div className="space-y-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="text-lg font-semibold">{item.title}</h3>
-                      <p className="text-sm text-muted-foreground">{item.date}</p>
-                    </div>
-                    <Badge variant={item.type === "AI Generated" ? "default" : "secondary"}>
-                      {item.type}
-                    </Badge>
-                  </div>
-                  <p className="text-sm">{item.summary}</p>
-                </div>
-              </Card>
-            ))}
-          </div>
+        )}
+
+        {error && !data && (
+          <Card className="p-6 border-destructive">
+            <p className="font-medium">Could not generate the report</p>
+            <p className="text-sm text-muted-foreground">{(error as Error).message}</p>
+          </Card>
+        )}
+
+        {data && (
+          <Card className="p-6 space-y-4">
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-xl font-semibold">Today's Market Summary</h3>
+                <p className="text-sm text-muted-foreground">
+                  {new Date(`${data.date}T00:00:00`).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}{" "}
+                  - based on {data.based_on}
+                </p>
+              </div>
+              <Badge>AI Generated</Badge>
+            </div>
+
+            {/* HTML is escaped and built by the backend (md_to_html). */}
+            <div className="text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: data.report }} />
+            <NewsImages images={data.images} heading="Charts and tables from today's news" />
+
+            {data.sources.length > 0 && (
+              <div className="pt-3 border-t">
+                <h4 className="text-sm font-medium text-muted-foreground mb-2">Sources</h4>
+                <ul className="text-sm space-y-1">
+                  {data.sources.map((s, i) => (
+                    <li key={i} className="truncate">
+                      <a href={s.link} target="_blank" rel="noopener noreferrer" className="underline">
+                        {s.source ? `${s.source}: ` : ""}
+                        {s.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
         )}
       </div>
     </Layout>
